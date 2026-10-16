@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# bot.py — GitHub Actions Edition
-"""Namasha comment bot - Auto mode."""
+# bot.py — GitHub Actions Edition (Fixed Capture)
+"""Namasha comment bot - Auto mode with robust capture."""
 
 import asyncio
 import json
@@ -34,7 +34,63 @@ RESERVED_HASHES = {
     "submitcomment", "toggleplaylist",
 }
 
+# ================ COMMENT INPUT SELECTORS ================
+# لیست بزرگ selectors - از خاص به عام
+COMMENT_SELECTORS = [
+    # Namasha-specific
+    "input.comment-input",
+    "textarea.comment-input",
+    ".comment-form input[name='Text']",
+    ".comment-form textarea[name='Text']",
+    "#commentText",
+    "#comment-input",
+    ".comment-box textarea",
+    ".comment-box input",
+    ".new-comment textarea",
+    ".new-comment input",
+    # Generic by name
+    "input[name='Text']",
+    "textarea[name='Text']",
+    "input[name='text']",
+    "textarea[name='text']",
+    "input[name='Comment']",
+    "textarea[name='Comment']",
+    "input[name='comment']",
+    "textarea[name='comment']",
+    # Generic by id
+    "textarea#Text",
+    "textarea#text",
+    "textarea#comment",
+    "textarea#Comment",
+    # By placeholder
+    "textarea[placeholder*='نظر']",
+    "textarea[placeholder*='کامنت']",
+    "textarea[placeholder*='comment']",
+    "textarea[placeholder*='Comment']",
+    "input[placeholder*='نظر']",
+    "input[placeholder*='کامنت']",
+    "input[placeholder*='comment']",
+    # By role
+    "textarea[role='textbox']",
+    "div[contenteditable='true']",
+    # Form-based
+    "form.comment-form textarea",
+    "form.comment-form input",
+    "form[action*='submitComment'] textarea",
+    "form[action*='submitComment'] input",
+]
 
+# الگوهای مختلف برای پیدا کردن endpoint کامنت
+SUBMIT_URL_PATTERNS = [
+    r"submitComment\?id=(\d+)",
+    r"submitComment[^?]*\?[^&]*id=(\d+)",
+    r"/Comment/Submit\?id=(\d+)",
+    r"/api/comment[^?]*\?[^&]*id=(\d+)",
+    r"AddComment[^?]*\?[^&]*id=(\d+)",
+]
+
+
+# ================ CONFIG ================
 def load_config():
     if not CONFIG_FILE.exists():
         print("config.json not found.")
@@ -49,6 +105,7 @@ def load_config():
     return cfg
 
 
+# ================ HELPERS ================
 def make_random(n=2048):
     return "".join(random.choice(CHARS) for _ in range(n))
 
@@ -128,6 +185,24 @@ def is_valid_hash(h):
     return h.lower() not in RESERVED_HASHES
 
 
+# ================ VALIDATE capture.json ================
+def validate_capture(cap):
+    """چک کن capture.json واقعاً مربوط به submitComment هست یا نه"""
+    if not cap:
+        return False, "empty"
+    url = cap.get("url", "")
+    if "submitComment" not in url and "SubmitComment" not in url and "AddComment" not in url:
+        return False, f"URL doesn't contain submitComment: {url}"
+    if "yektanet" in url.lower() or "google-analytics" in url.lower():
+        return False, f"URL is a tracker, not namasha: {url}"
+    if "namasha.com" not in url:
+        return False, f"URL is not on namasha.com: {url}"
+    if not cap.get("body"):
+        return False, "no body"
+    return True, "ok"
+
+
+# ================ BODY BUILDER ================
 def build_body(template, new_text):
     if not template:
         return json.dumps({"Text": new_text}, ensure_ascii=False), "application/json"
@@ -172,6 +247,7 @@ def build_body(template, new_text):
     return json.dumps({"Text": new_text}, ensure_ascii=False), "application/json"
 
 
+# ================ PROBE ================
 async def probe_namasha():
     print("\nProbing namasha.com...")
     headers = {"User-Agent": UA, "Accept-Language": "fa-IR,fa;q=0.9"}
@@ -195,26 +271,28 @@ async def probe_namasha():
         return False
 
 
+# ================ VIDEO ID RESOLVER ================
 async def resolve_video_id(video_url, cookie_files):
     cookies = load_cookies_from(cookie_files[0]) if cookie_files else {}
     headers = {
         "User-Agent": UA,
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     }
-    patterns = [
-        r"submitComment\?id=(\d+)",
-        r"stats\.namasha\.com/visit\?id=(\d+)",
-        r'"videoId"\s*:\s*"?(\d+)"?',
-        r'"VideoId"\s*:\s*"?(\d+)"?',
-        r'data-video-id="(\d+)"',
-        r'data-videoid="(\d+)"',
-    ]
     try:
         async with httpx.AsyncClient(cookies=cookies, headers=headers, timeout=30.0, follow_redirects=True) as client:
             r = await client.get(video_url)
             if r.status_code != 200:
                 return None
-            for pat in patterns:
+            for pat in SUBMIT_URL_PATTERNS:
+                m = re.search(pat, r.text)
+                if m:
+                    return m.group(1)
+            # fallback patterns
+            for pat in [r"stats\.namasha\.com/visit\?id=(\d+)",
+                        r'"videoId"\s*:\s*"?(\d+)"?',
+                        r'"VideoId"\s*:\s*"?(\d+)"?',
+                        r'data-video-id="(\d+)"',
+                        r'data-videoid="(\d+)"']:
                 m = re.search(pat, r.text)
                 if m:
                     return m.group(1)
@@ -223,6 +301,7 @@ async def resolve_video_id(video_url, cookie_files):
     return None
 
 
+# ================ CHANNEL SCRAPER ================
 async def fetch_channel_hashes(channel_url, cookie_files, max_pages=10):
     cookies = load_cookies_from(cookie_files[0]) if cookie_files else {}
     headers = {
@@ -255,6 +334,7 @@ async def fetch_channel_hashes(channel_url, cookie_files, max_pages=10):
     return list(found.keys())
 
 
+# ================ FETCH TOKEN ================
 async def fetch_token_for_user(cookie_file, video_url):
     cookies = load_cookies_from(cookie_file)
     if not cookies:
@@ -263,6 +343,7 @@ async def fetch_token_for_user(cookie_file, video_url):
         r'name="__RequestVerificationToken"\s+type="hidden"\s+value="([^"]+)"',
         r'name="__RequestVerificationToken"\s+value="([^"]+)"',
         r'__RequestVerificationToken["\']\s*[:=]\s*["\']([^"\']+)',
+        r'<input[^>]*name="__RequestVerificationToken"[^>]*value="([^"]+)"',
     ]
     headers = {"User-Agent": UA, "Accept": "text/html,*/*"}
     try:
@@ -279,6 +360,7 @@ async def fetch_token_for_user(cookie_file, video_url):
     return None
 
 
+# ================ AUTO CAPTURE (Improved) ================
 async def capture_auto(cfg):
     try:
         from playwright.async_api import async_playwright
@@ -286,6 +368,20 @@ async def capture_auto(cfg):
         print("Missing playwright.")
         sys.exit(1)
 
+    # اگه capture.json از قبل موجوده و معتبره، ازش استفاده کن
+    if CAPTURE_FILE.exists():
+        try:
+            existing = json.loads(CAPTURE_FILE.read_text(encoding="utf-8"))
+            ok, reason = validate_capture(existing)
+            if ok:
+                print(f"✅ Using existing capture.json: {existing['url'][:80]}")
+                return
+            else:
+                print(f"⚠️  Existing capture.json invalid ({reason}), re-capturing...")
+        except Exception:
+            print("⚠️  Existing capture.json unreadable, re-capturing...")
+
+    # تعیین URL
     url = None
     if cfg["mode"] == "channel" and cfg["channel_url"]:
         print("Fetching channel...")
@@ -326,19 +422,32 @@ async def capture_auto(cfg):
                     body = req.post_data
                 except Exception:
                     body = None
-                captured.append({"url": req.url, "method": req.method,
-                                 "headers": dict(req.headers), "body": body})
-                print(f"  {req.method} {req.url}")
+                entry = {"url": req.url, "method": req.method,
+                         "headers": dict(req.headers), "body": body}
+                captured.append(entry)
+                # فقط log اگه مربوط به کامنت باشه
+                if "submitComment" in req.url or "Comment" in req.url:
+                    print(f"  🎯 {req.method} {req.url}")
+                else:
+                    print(f"  📡 {req.method} {req.url[:80]}")
 
         page.on("request", on_req)
         print(f"Opening {url} ...")
         try:
-            await page.goto(url, wait_until="domcontentloaded", timeout=45000)
+            await page.goto(url, wait_until="domcontentloaded", timeout=60000)
         except Exception as e:
             print(f"goto failed: {e}")
             await browser.close()
             sys.exit(2)
-        await page.wait_for_timeout(4000)
+        await page.wait_for_timeout(5000)
+
+        # ذخیره HTML برای debug
+        try:
+            html_content = await page.content()
+            (BASE / "page_debug.html").write_text(html_content, encoding="utf-8")
+            print(f"   📄 Saved page_debug.html ({len(html_content)} bytes)")
+        except Exception as e:
+            print(f"   ⚠️  couldn't save HTML: {e}")
 
         page_token = None
         try:
@@ -349,100 +458,151 @@ async def capture_auto(cfg):
         except Exception:
             pass
         if page_token:
-            print(f"Token: {page_token[:40]}...")
+            print(f"   🔑 Token: {page_token[:40]}...")
+        else:
+            print("   ⚠️  No CSRF token found in HTML")
 
-        has_input = False
-        for sel in ("input.comment-input", "textarea.comment-input",
-                    "input[name='Text']", "textarea[name='Text']"):
-            if await page.query_selector(sel):
-                has_input = True
-                print(f"Found input: {sel}")
-                break
-
-        if has_input:
+        # جستجوی input کامنت با تمام selectors
+        found_selector = None
+        for sel in COMMENT_SELECTORS:
             try:
-                for sel in ("input.comment-input", "textarea.comment-input",
-                            "input[name='Text']", "textarea[name='Text']"):
+                el = await page.query_selector(sel)
+                if el:
+                    found_selector = sel
+                    print(f"   ✅ Found comment input: {sel}")
+                    break
+            except Exception:
+                continue
+
+        if not found_selector:
+            print("   ❌ No comment input found with any selector!")
+            print("   💡 Possible reasons:")
+            print("      - Not logged in (cookies expired)")
+            print("      - Commenting disabled on this video")
+            print("      - Page structure changed")
+            print("   💡 Saved page_debug.html for inspection")
+
+        if found_selector:
+            try:
+                await page.fill(found_selector, "test_capture_please_ignore", timeout=5000)
+                print("   ✍️  Filled comment input")
+                await page.wait_for_timeout(800)
+                # تلاش برای submit با Enter
+                try:
+                    await page.press(found_selector, "Enter")
+                except Exception:
+                    pass
+                # تلاش برای پیدا کردن دکمه submit
+                for btn_sel in ["button[type='submit']", "input[type='submit']",
+                                ".comment-submit", ".submit-comment", "button:has-text('ارسال')",
+                                "button:has-text('ثبت')"]:
                     try:
-                        await page.fill(sel, "test_capture_please_ignore", timeout=5000)
-                        break
+                        btn = await page.query_selector(btn_sel)
+                        if btn:
+                            await btn.click()
+                            print(f"   🖱️  Clicked submit: {btn_sel}")
+                            break
                     except Exception:
                         continue
-                await page.wait_for_timeout(600)
-                await page.press("input.comment-input", "Enter")
-                await page.wait_for_timeout(5000)
+                await page.wait_for_timeout(6000)
             except Exception as e:
-                print(f"auto-submit failed: {e}")
+                print(f"   ⚠️  auto-submit failed: {e}")
                 await page.wait_for_timeout(8000)
         else:
-            await page.wait_for_timeout(6000)
+            # منتظر بمون شاید با کلیک روی textarea ظاهر بشه
+            print("   ⏳ Waiting 10s for user interaction simulation...")
+            await page.wait_for_timeout(10000)
+
+        # اسکرین‌شات برای debug
+        try:
+            await page.screenshot(path=str(BASE / "debug_screenshot.png"), full_page=False)
+            print("   📸 Saved debug_screenshot.png")
+        except Exception:
+            pass
 
         await browser.close()
 
+    # پیدا کردن submitComment در captured
     best = None
-    submit_req = None
-    stats_id = None
     for r in captured:
-        if "submitComment" in r["url"]:
-            submit_req = r
+        if "submitComment" in r["url"] or "SubmitComment" in r["url"]:
+            best = r
+            print(f"   🎯 Found submitComment: {r['url']}")
             break
-    if not submit_req:
-        for r in captured:
-            m = re.search(r"stats\.namasha\.com/visit\?id=(\d+)", r["url"])
-            if m:
-                stats_id = m.group(1)
-                break
-    if not submit_req and not stats_id:
-        for r in captured:
-            m = re.search(r"[?&]id=(\d+)", r["url"])
-            if m:
-                stats_id = m.group(1)
-                break
 
-    if submit_req:
-        best = submit_req
-        if page_token and best.get("body"):
-            best["body"] = re.sub(
-                r"__RequestVerificationToken=[^&]*",
-                f"__RequestVerificationToken={page_token}",
-                best["body"],
-            )
-        print("Found submitComment")
-    elif stats_id:
-        print(f"Synthesizing from stats: {stats_id}")
+    if not best:
+        # دنبال هر چیز که به کامنت مربوط باشه
+        for r in captured:
+            if "/Comment" in r["url"] or "comment" in r["url"].lower():
+                if "namasha.com" in r["url"]:
+                    best = r
+                    print(f"   🎯 Found comment-related POST: {r['url']}")
+                    break
+
+    if best and page_token and best.get("body"):
+        best["body"] = re.sub(
+            r"__RequestVerificationToken=[^&]*",
+            f"__RequestVerificationToken={page_token}",
+            best["body"],
+        )
+
+    if not best:
+        # تلاش برای ساخت capture.json به صورت دستی از روی video ID
+        print("\n   ⚠️  No submitComment captured!")
+        print("   🔧 Attempting to synthesize capture.json from video ID...")
+
+        vid = await resolve_video_id(url, cookie_files)
+        if not vid:
+            print("   ❌ Could not resolve video ID either. Giving up.")
+            sys.exit(1)
+
         token_value = page_token or _load_token_from_backup()
+        if not token_value:
+            print("   ❌ No CSRF token available. Cannot synthesize.")
+            print("   💡 Please create capture.json manually. See instructions.")
+            sys.exit(1)
+
+        print(f"   ✅ Video ID: {vid}")
+        print(f"   ✅ CSRF token: {token_value[:30]}...")
         body = f"__RequestVerificationToken={token_value}&Text=test_capture_please_ignore&ParentId="
         best = {
-            "url": f"https://www.namasha.com/submitComment?id={stats_id}",
+            "url": f"https://www.namasha.com/submitComment?id={vid}",
             "method": "POST",
             "headers": {
                 "referer": url,
                 "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
                 "x-requested-with": "XMLHttpRequest",
-                "user-agent": UA, "accept": "*/*",
+                "user-agent": UA,
+                "accept": "*/*",
+                "origin": "https://www.namasha.com",
             },
             "body": body,
+            "_synthesized": True,
         }
-    elif captured:
-        best = captured[-1]
+        print(f"   ✅ Synthesized: {best['url']}")
 
-    if not best:
-        print("No usable POST captured.")
-        sys.exit(1)
-
-    if best.get("body") and "__RequestVerificationToken=" in best["body"]:
-        try:
-            CAPTURE_BACKUP.write_text(json.dumps(best, indent=2, ensure_ascii=False), encoding="utf-8")
-        except Exception:
-            pass
-
+    # ذخیره backup و اصلی
+    try:
+        CAPTURE_BACKUP.write_text(json.dumps(best, indent=2, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
     CAPTURE_FILE.write_text(json.dumps(best, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"Saved capture.json: {best['method']} {best['url']}")
+    print(f"\n✅ Saved capture.json")
+    print(f"   URL: {best['url'][:100]}")
+    print(f"   Body: {(best.get('body') or '')[:100]}")
 
 
+# ================ SEND ================
 async def run_ultimate(cookie_file, total, cap, concurrency):
     cookies = load_cookies_from(cookie_file)
     if not cookies:
+        print(f"[{cookie_file.name}] no cookies")
+        return 0, 0
+
+    # اعتبارسنجی capture
+    ok, reason = validate_capture(cap)
+    if not ok:
+        print(f"❌ Invalid capture.json: {reason}")
         return 0, 0
 
     endpoint = cap["url"]
@@ -456,16 +616,20 @@ async def run_ultimate(cookie_file, total, cap, concurrency):
     if fresh_token:
         body_tmpl = re.sub(r"__RequestVerificationToken=[^&]*",
                           f"__RequestVerificationToken={fresh_token}", body_tmpl)
-        print(f"   Token: {fresh_token[:30]}...")
+        print(f"   ✅ Token: {fresh_token[:30]}...")
+    else:
+        print("   ⚠️  using captured token")
 
     headers = {
         "User-Agent": UA, "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
         "Origin": origin, "Referer": video_url,
         "X-Requested-With": "XMLHttpRequest",
     }
     csrf = cookies.get(".csrf") or cookies.get("csrf") or cookies.get("XSRF-TOKEN")
     if csrf:
         headers["X-CSRF-Token"] = csrf
+        headers["X-CSRFToken"] = csrf
 
     comment = get_comment_text()
     body_str, ctype = build_body(body_tmpl, comment)
@@ -480,6 +644,7 @@ async def run_ultimate(cookie_file, total, cap, concurrency):
     sem = asyncio.Semaphore(concurrency)
     start = time.monotonic()
     first_status = {"code": None}
+    first_body = {"text": None}
 
     timeout = httpx.Timeout(20.0, connect=5.0)
     limits = httpx.Limits(max_connections=concurrency + 50, max_keepalive_connections=concurrency)
@@ -494,6 +659,7 @@ async def run_ultimate(cookie_file, total, cap, concurrency):
                     ok = r.status_code in (200, 201, 202, 204)
                     if first_status["code"] is None:
                         first_status["code"] = r.status_code
+                        first_body["text"] = r.text[:300]
                 except Exception as e:
                     ok = False
                     if first_status["code"] is None:
@@ -507,15 +673,18 @@ async def run_ultimate(cookie_file, total, cap, concurrency):
                     if done % 100 == 0 or done == total:
                         el = time.monotonic() - start
                         rate = done / el if el > 0 else 0
-                        print(f"  [{cookie_file.name}] {done}/{total} OK{success} FAIL{fail} {rate:.0f}/s")
+                        print(f"  [{cookie_file.name}] {done}/{total} ✅{success} ❌{fail} {rate:.0f}/s")
 
         await asyncio.gather(*(do_one(i) for i in range(total)))
 
     el = time.monotonic() - start
-    print(f"[{cookie_file.name}] OK{success} FAIL{fail} in {el:.1f}s first={first_status['code']}")
+    print(f"[{cookie_file.name}] ✅{success} ❌{fail} in {el:.1f}s first={first_status['code']}")
+    if first_body["text"] and success == 0:
+        print(f"   📋 First response body: {first_body['text'][:200]}")
     return success, fail
 
 
+# ================ AUTO ================
 async def auto():
     cfg = load_config()
     print("=" * 60)
@@ -538,9 +707,25 @@ async def auto():
         print("\nNo capture.json - running capture...")
         await capture_auto(cfg)
     else:
-        print("\ncapture.json exists")
+        # اعتبارسنجی capture.json موجود
+        try:
+            existing = json.loads(CAPTURE_FILE.read_text(encoding="utf-8"))
+            ok, reason = validate_capture(existing)
+            if not ok:
+                print(f"\n⚠️  capture.json invalid ({reason}), re-capturing...")
+                await capture_auto(cfg)
+            else:
+                print(f"\n✅ capture.json valid: {existing['url'][:80]}")
+        except Exception as e:
+            print(f"\n⚠️  capture.json unreadable ({e}), re-capturing...")
+            await capture_auto(cfg)
 
     cap = json.loads(CAPTURE_FILE.read_text(encoding="utf-8"))
+    ok, reason = validate_capture(cap)
+    if not ok:
+        print(f"\n❌ capture.json still invalid: {reason}")
+        print("   See page_debug.html artifact to inspect the page.")
+        sys.exit(1)
 
     video_urls = []
     if cfg["mode"] == "channel":
@@ -569,9 +754,9 @@ async def auto():
         vid = await resolve_video_id(u, cookie_files)
         if vid:
             resolved.append((u, vid))
-            print(f"   {u} -> {vid}")
+            print(f"   ✅ {u} -> {vid}")
         else:
-            print(f"   {u} skipped")
+            print(f"   ❌ {u} skipped")
 
     if not resolved:
         print("Nothing resolved.")
@@ -597,7 +782,7 @@ async def auto():
         cap_v["url"] = f"https://www.namasha.com/submitComment?id={video_id}"
         cap_v["headers"] = dict(cap.get("headers") or {})
         cap_v["headers"]["referer"] = video_url
-        print(f"\n{'=' * 60}\n  {video_url} (id={video_id})\n{'=' * 60}")
+        print(f"\n{'=' * 60}\n  🎬 {video_url} (id={video_id})\n{'=' * 60}")
         tasks = [run_ultimate(cf, n, cap_v, cfg["concurrency"]) for cf, n in jobs]
         results = await asyncio.gather(*tasks)
         s = sum(r[0] for r in results)
@@ -606,7 +791,9 @@ async def auto():
         total_f += f
 
     await asyncio.gather(*(process_video(u, v) for u, v in resolved))
-    print(f"\nDONE | OK {total_s} | FAIL {total_f}")
+    print(f"\n{'=' * 60}")
+    print(f"DONE | ✅ {total_s} | ❌ {total_f}")
+    print(f"{'=' * 60}")
 
 
 if __name__ == "__main__":
