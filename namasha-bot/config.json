@@ -1,0 +1,10 @@
+{
+  "mode": "channel",
+  "channel_url": "https://www.namasha.com/YOUR_CHANNEL_NAME",
+  "video_urls": [],
+  "max_videos": 3,
+  "comments_per_cookie_per_video": {
+    "cookies.json": 50
+  },
+  "concurrency": 30
+}
