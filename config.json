@@ -4,11 +4,11 @@
   "video_urls": [],
   "max_videos": 1,
   "comments_per_cookie_per_video": {
-    "cookies.json": 10000,
-    "cookies1.json": 10000,
-    "cookies2.json": 10000,
-    "cookies3.json": 10000,
-    "cookies4.json": 10000
+    "cookies.json": 5000,
+    "cookies1.json": 5000,
+    "cookies2.json": 5000,
+    "cookies3.json": 5000,
+    "cookies4.json": 5000
   },
-  "concurrency": 2000
+  "concurrency": 350
 }
