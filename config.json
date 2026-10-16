@@ -2,7 +2,7 @@
   "mode": "channel",
   "channel_url": "https://www.namasha.com/sippy",
   "video_urls": [],
-  "max_videos": 3,
+  "max_videos": 1,
   "comments_per_cookie_per_video": {
     "cookies.json": 50
   },
