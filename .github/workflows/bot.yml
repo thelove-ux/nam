@@ -36,12 +36,14 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: python bot.py auto
 
-      - name: Upload capture artifact
+      - name: Upload artifacts (always)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: capture
+          name: debug-output
           path: |
             capture.json
             capture_backup.json
+            page_debug.html
+            debug_screenshot.png
           if-no-files-found: ignore
