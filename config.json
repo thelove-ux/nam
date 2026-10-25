@@ -2,13 +2,13 @@
   "mode": "channel",
   "channel_url": "https://www.namasha.com/channel7276603759",
   "video_urls": [],
-  "max_videos": 30,
+  "max_videos": 38,
   "comments_per_cookie_per_video": {
-    "cookies.json": 1000,
-    "cookies1.json": 1000,
-    "cookies2.json": 1000,
-    "cookies3.json": 1000,
-    "cookies4.json": 1000
+    "cookies.json": 100000,
+    "cookies1.json": 100000,
+    "cookies2.json": 100000,
+    "cookies3.json": 100000,
+    "cookies4.json": 100000
   },
-  "concurrency": 100
+  "concurrency": 500
 }
