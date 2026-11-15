@@ -1,10 +1,10 @@
 {
   "mode": "channel",
-  "channel_url": "https://www.namasha.com/channel7233661505",
+  "channel_url": "https://www.namasha.com/sippy",
   "video_urls": [],
-  "max_videos": 4,
+  "max_videos": 1,
   "comments_per_cookie_per_video": {
-    "cookies.json": 500,
+    "cookies.json": 1,
     "cookies1.json": 0,
     "cookies2.json": 0,
     "cookies3.json": 0,
