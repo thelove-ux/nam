@@ -4,7 +4,7 @@
   "video_urls": [],
   "max_videos": 1,
   "comments_per_cookie_per_video": {
-    "cookies.json": 500,
+    "cookies.json": 200,
     "cookies1.json": 0,
     "cookies2.json": 0,
     "cookies3.json": 0,
