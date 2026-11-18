@@ -1,7 +1,7 @@
 {
-  "mode": "video",
+  "mode": "video_urls",
   "channel_url": "https://www.namasha.com/v/zwTGePB9",
-  "video_urls": [],
+  "video_urls": [https://www.namasha.com/v/zwTGePB9],
   "max_videos": 1,
   "comments_per_cookie_per_video": {
     "cookies.json": 0,
