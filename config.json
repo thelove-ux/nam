@@ -10,5 +10,5 @@
     "cookies3.json": 0,
     "cookies4.json": 0
   },
-  "concurrency": 10000
+  "concurrency": 350
 }
