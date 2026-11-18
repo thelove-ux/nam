@@ -1,11 +1,11 @@
 {
   "mode": "channel",
-  "channel_url": "https://www.namasha.com/IDGAF",
+  "channel_url": "https://www.namasha.com/channel7277658602",
   "video_urls": [],
   "max_videos": 4,
   "comments_per_cookie_per_video": {
-    "cookies.json": 0,
-    "cookies1.json": 1000,
+    "cookies.json": 1,
+    "cookies1.json": 1,
     "cookies2.json": 0,
     "cookies3.json": 0,
     "cookies4.json": 0
