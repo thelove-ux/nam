@@ -7,7 +7,7 @@
     "https://www.namasha.com/v/TqbELivM",
     "https://www.namasha.com/v/yjwVg5lF"
   ],
-  "max_videos": 3,
+  "max_videos": 16,
   "comments_per_cookie_per_video": {
     "cookies.json": 0,
     "cookies1.json": 1000,
