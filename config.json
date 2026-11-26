@@ -1,13 +1,13 @@
 {
   "mode": "channel",
-  "channel_url": "https://www.namasha.com/Hanashi",
+  "channel_url": "https://www.namasha.com/IDGAF",
   "video_urls": [
     "https://www.namasha.com/v/f7VGlEcd",
     "https://www.namasha.com/v/rLUciD1x",
     "https://www.namasha.com/v/TqbELivM",
     "https://www.namasha.com/v/yjwVg5lF"
   ],
-  "max_videos": 2,
+  "max_videos": 12,
   "comments_per_cookie_per_video": {
     "cookies.json": 0,
     "cookies1.json": 3000,
