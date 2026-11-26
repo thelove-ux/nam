@@ -10,7 +10,7 @@
   "max_videos": 30,
   "comments_per_cookie_per_video": {
     "cookies.json": 0,
-    "cookies1.json": 1000,
+    "cookies1.json": 500,
     "cookies2.json": 0,
     "cookies3.json": 0,
     "cookies4.json": 0
