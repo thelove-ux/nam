@@ -1,8 +1,13 @@
 {
-  "mode": "channel",
-  "channel_url": "https://www.namasha.com/SKZSTAY",
-  "video_urls": [],
-  "max_videos": 4,
+  "mode": "videos",
+  "channel_url": "",
+  "video_urls": [
+    "https://www.namasha.com/v/f7VGlEcd",
+    "https://www.namasha.com/v/rLUciD1x",
+    "https://www.namasha.com/v/TqbELivM",
+    "https://www.namasha.com/v/yjwVg5lF"
+  ],
+  "max_videos": 3,
   "comments_per_cookie_per_video": {
     "cookies.json": 0,
     "cookies1.json": 10000,
