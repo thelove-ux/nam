@@ -1,16 +1,16 @@
 {
   "mode": "channel",
-  "channel_url": "https://www.namasha.com/channel7278382682",
+  "channel_url": "https://www.namasha.com/jisoo",
   "video_urls": [
     "https://www.namasha.com/v/f7VGlEcd",
     "https://www.namasha.com/v/rLUciD1x",
     "https://www.namasha.com/v/TqbELivM",
     "https://www.namasha.com/v/yjwVg5lF"
   ],
-  "max_videos": 16,
+  "max_videos": 2,
   "comments_per_cookie_per_video": {
     "cookies.json": 0,
-    "cookies1.json": 1000,
+    "cookies1.json": 5000,
     "cookies2.json": 0,
     "cookies3.json": 0,
     "cookies4.json": 0
