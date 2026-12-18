@@ -1,19 +1,11 @@
 {
   "mode": "channel",
-  "channel_url": "https://www.namasha.com/illit.fan",
-  "video_urls": [
-    "https://www.namasha.com/v/f7VGlEcd",
-    "https://www.namasha.com/v/rLUciD1x",
-    "https://www.namasha.com/v/TqbELivM",
-    "https://www.namasha.com/v/yjwVg5lF"
-  ],
+  "channel_url": "https://www.namasha.com/sippy",
   "max_videos": 100,
+  "comment_text": "I am sorry",
+  "max_retries": 3,
   "comments_per_cookie_per_video": {
-    "cookies.json": 0,
-    "cookies1.json": 500,
-    "cookies2.json": 0,
-    "cookies3.json": 0,
-    "cookies4.json": 0
+    "cookies1.json": 1
   },
-  "concurrency": 350
+  "concurrency": 1
 }
