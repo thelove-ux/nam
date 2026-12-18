@@ -8,12 +8,14 @@
     "https://www.namasha.com/v/yjwVg5lF"
   ],
   "max_videos": 100,
+  "comment_text": "I am sorry",
+  "max_retries": 3,
   "comments_per_cookie_per_video": {
     "cookies.json": 0,
-    "cookies1.json": 500,
+    "cookies1.json": 1,
     "cookies2.json": 0,
     "cookies3.json": 0,
     "cookies4.json": 0
   },
-  "concurrency": 350
+  "concurrency": 1
 }
