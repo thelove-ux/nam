@@ -1,13 +1,10 @@
 {
   "mode": "channel",
-  "channel_url": "https://www.namasha.com/illit.fan",
-  "video_urls": [
-    "https://www.namasha.com/v/f7VGlEcd",
-    "https://www.namasha.com/v/rLUciD1x",
-    "https://www.namasha.com/v/TqbELivM",
-    "https://www.namasha.com/v/yjwVg5lF"
-  ],
+  "channel_url": "",
+  "video_urls": [],
   "max_videos": 100,
+  "comment_text": "I am sorry",
+  "max_retries": 3,
   "comments_per_cookie_per_video": {
     "cookies.json": 0,
     "cookies1.json": 500,
