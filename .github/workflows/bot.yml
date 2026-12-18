@@ -1,7 +1,15 @@
 name: Namasha Bot
 
 on:
-  workflow_dispatch:
+  schedule:
+    # هر ۸ ساعت یک‌بار (ساعت ۰، ۸، ۱۶ UTC)
+    # توجه: schedule در GitHub Actions best-effort است و تضمین دقیق ندارد.
+    - cron: '0 */8 * * *'
+  workflow_dispatch:   # امکان اجرای دستی
+
+permissions:
+  actions: write       # برای Keepalive (فعال‌سازی مجدد workflow)
+  contents: read
 
 jobs:
   run:
@@ -11,6 +19,26 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+
+      - name: Keepalive — re-enable workflow if disabled
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const wf = await github.rest.actions.listRepoWorkflows({
+              owner: context.repo.owner,
+              repo: context.repo.repo
+            });
+            const bot = wf.data.workflows.find(w => w.path === '.github/workflows/bot.yml');
+            if (bot && bot.state !== 'active') {
+              await github.rest.actions.enableWorkflow({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id: bot.id
+              });
+              console.log('Workflow re-enabled');
+            } else {
+              console.log('Workflow already active');
+            }
 
       - name: Setup Python
         uses: actions/setup-python@v5
